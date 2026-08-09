@@ -1,0 +1,15 @@
+{
+  "projectTitle": "Onyx Flux (O-Flux) Deliverable",
+  "deploymentTime": "2026-08-09T11:46:27.557Z",
+  "selectedTemplate": "📊 數據控制台範本",
+  "finalStateSnapshot": {
+    "version": 1,
+    "lastAction": "啟動板模",
+    "structure": {
+      "theme": "dark",
+      "components": []
+    }
+  },
+  "rollingArchiveHistory": [],
+  "copilotConversations": []
+}
