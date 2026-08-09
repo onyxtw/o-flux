@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O-Flux (Onyx Flux) - 頂尖視覺化軟體開發系統實體運行環境</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyberdark: '#0a0d14',
+                        cybercard: '#111622',
+                        cyberborder: '#1f293d',
+                        cyberteal: '#0ea5e9',
+                        cyberemerald: '#10b981',
+                        cyberpurple: '#8b5cf6'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0d14;
+            color: #cbd5e1;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 200px;
+            max-height: 260px;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #111622;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #1f293d;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #0ea5e9;
+        }
+        .resizable-container {
+            display: flex;
+            width: 100%;
+            height: calc(100vh - 3.5rem);
+            position: relative;
+        }
+        .resizer {
+            width: 4px;
+            background-color: #1f293d;
+            cursor: col-resize;
+            transition: background-color 0.2s;
+            position: relative;
+            z-index: 10;
+        }
+        .resizer:hover, .resizer.dragging {
+            background-color: #0ea5e9;
+        }
+        .diff-added {
+            background-color: rgba(16, 185, 129, 0.15);
+            border-left: 2px solid #10b981;
+            padding-left: 4px;
+        }
+        .diff-removed {
+            background-color: rgba(239, 68, 68, 0.15);
+            border-left: 2px solid #ef4444;
+            padding-left: 4px;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- 入口大廳 (Lobby Screen) -->
+    <div id="lobbyScreen" class="min-h-screen flex flex-col items-center justify-center p-6 text-center z-50">
+        <div class="max-w-3xl w-full bg-cybercard border border-cyberborder rounded-3xl p-8 sm:p-12 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-cyberteal/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-cyberpurple/10 rounded-full blur-3xl"></div>
+
+            <span class="text-6xl mb-4 block animate-bounce">🌌</span>
+            <h1 class="text-5xl font-extrabold tracking-tight text-white mb-2 bg-clip-text text-transparent bg-gradient-to-r from-cyberteal via-cyberemerald to-cyberpurple">
+                ONYX FLUX
+            </h1>
+            <p class="text-textmuted text-sm sm:text-base font-medium tracking-wide text-slate-400 mb-8">
+                新世代基準 • 頂尖視覺化軟體開發系統 (O-Flux)
+            </p>
+
+            <div class="mb-10 text-left">
+                <p class="text-xs font-semibold text-cyberteal uppercase tracking-widest mb-4">第一步：選擇預設開發模板應用</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button onclick="selectTemplate('ecommerce', '🛒 電商平台範本')" class="group p-5 bg-cyberdark border border-cyberborder rounded-2xl text-left hover:border-cyberemerald transition-all duration-300 focus:outline-none">
+                        <div class="text-3xl mb-2 group-hover:scale-110 transition-transform">🛒</div>
+                        <h3 class="font-bold text-white text-md mb-1">電子商務平台</h3>
+                        <p class="text-xs text-slate-500">包含導覽列、商品卡片、增量購物車模組與 Vercel 雲端上線架構。</p>
+                    </button>
+                    <button onclick="selectTemplate('dashboard', '📊 數據控制台範本')" class="group p-5 bg-cyberdark border border-cyberborder rounded-2xl text-left hover:border-cyberteal transition-all duration-300 focus:outline-none">
+                        <div class="text-3xl mb-2 group-hover:scale-110 transition-transform">📊</div>
+                        <h3 class="font-bold text-white text-md mb-1">SaaS 數據後台</h3>
+                        <p class="text-xs text-slate-500">配備主控台架構、資料連線節點與即時增量分析面板。</p>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-left border-t border-cyberborder pt-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">部署目標平台</label>
+                    <select id="deployTarget" class="w-full bg-cyberdark border border-cyberborder rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-cyberteal">
+                        <option value="Vercel Edge">Vercel Edge Functions (推薦)</option>
+                        <option value="Cloudflare Workers">Cloudflare Workers</option>
+                        <option value="AWS Lambda">AWS Lambda Serverless</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">引擎運算模式</label>
+                    <select id="engineMode" class="w-full bg-cyberdark border border-cyberborder rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-cyberemerald">
+                        <option value="Active Cache">Active Cache 增量優化 (省電 98%)</option>
+                        <option value="Standard AST">標準 AST 語意編程</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主工作區 (Studio Workspace) -->
+    <div id="studioScreen" class="hidden flex flex-col h-screen overflow-hidden">
+        <header class="h-14 border-b border-cyberborder bg-cybercard flex items-center justify-between px-6 z-20">
+            <div class="flex items-center space-x-3">
+                <span class="text-2xl">🌌</span>
+                <div>
+                    <h2 class="font-black text-white text-sm tracking-widest uppercase">O-Flux Studio</h2>
+                    <p class="text-[10px] text-cyberemerald font-mono" id="currentTemplateLabel">模組：電商平台範本</p>
+                </div>
+                <span class="px-2 py-0.5 bg-cyberemerald/10 border border-cyberemerald/30 rounded text-[9px] text-cyberemerald font-mono uppercase tracking-wider">自動增量省電啟動中</span>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <button onclick="triggerUndo()" class="px-3 py-1.5 bg-cyberdark hover:bg-slate-800 border border-cyberborder text-xs rounded-lg transition-colors text-slate-300">
+                    🔄 時光倒流 (復原)
+                </button>
+                <button onclick="deployToVercel()" class="px-3.5 py-1.5 bg-cyberteal hover:bg-sky-400 text-xs font-bold text-black rounded-lg transition-all shadow-lg flex items-center gap-1">
+                    ☁️ 一鍵部署落地
+                </button>
+                <button onclick="exportBundle()" class="px-3.5 py-1.5 bg-gradient-to-r from-cyberemerald to-teal-600 hover:opacity-90 text-xs font-bold text-white rounded-lg transition-all shadow-lg">
+                    📦 打包交付所有資料 (含對話)
+                </button>
+            </div>
+        </header>
+
+        <div class="resizable-container" id="panelContainer">
+            <!-- 左欄 -->
+            <div class="flex flex-col bg-cybercard h-full overflow-hidden" id="leftPanel" style="width: 28%;">
+                <div class="flex border-b border-cyberborder bg-cyberdark/50">
+                    <button onclick="switchLeftTab('chat')" id="tabBtnChat" class="flex-1 py-3 text-center text-xs font-bold text-cyberteal border-b-2 border-cyberteal focus:outline-none">💬 AI 增量對話</button>
+                    <button onclick="switchLeftTab('snapshot')" id="tabBtnSnapshot" class="flex-1 py-3 text-center text-xs font-bold text-slate-500 border-b-2 border-transparent focus:outline-none">🔍 結構化快照 (AST)</button>
+                </div>
+                <div id="leftContentChat" class="flex-grow flex flex-col overflow-hidden">
+                    <div class="p-3 bg-cyberdark/30 border-b border-cyberborder flex justify-between items-center">
+                        <span class="text-[10px] text-slate-400 font-mono">活躍記憶區 (Active Cache) 運作狀態</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-cyberemerald animate-pulse"></span>
+                            <span class="text-[9px] text-cyberemerald font-mono">1.2 KB 暫存佔用</span>
+                        </div>
+                    </div>
+                    <div id="chatFlow" class="flex-1 p-4 overflow-y-auto space-y-4 custom-scrollbar text-xs">
+                        <div class="p-3 bg-slate-800/40 border border-slate-700/50 rounded-xl max-w-[90%] text-slate-300">
+                            <div class="text-[9px] text-slate-500 mb-1">O-FLUX AI • 系統初始</div>
+                            已成功為您載入板模！目前已鎖定所有的上下游編程。請告訴我您想針對此時時刻的成果進行什麼修改？我將只針對修改處進行編程，絕不重寫累積的所有代碼！
+                        </div>
+                    </div>
+                    <div class="p-3 bg-cyberdark/50 border-t border-cyberborder">
+                        <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2">💡 快捷增量開發指令</p>
+                        <div class="flex flex-wrap gap-1.5" id="quickActionContainer"></div>
+                    </div>
+                    <form onsubmit="submitUserMessage(event)" class="p-3 border-t border-cyberborder bg-cyberdark">
+                        <div class="relative">
+                            <input id="userInput" type="text" placeholder="下達增量開發語意指令..." class="w-full bg-cybercard border border-cyberborder rounded-xl p-3 pr-12 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyberteal transition-colors" autocomplete="off" />
+                            <button type="submit" class="absolute right-2 top-2 p-1.5 bg-cyberteal text-black rounded-lg hover:bg-sky-400 transition-colors">➔</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="leftContentSnapshot" class="hidden flex-grow overflow-y-auto p-4 custom-scrollbar text-xs font-mono">
+                    <div class="mb-4">
+                        <h3 class="text-xs font-bold text-cyberteal mb-1">⚡ 結構化小結結構樹 (Snapshot Tree)</h3>
+                        <p class="text-[10px] text-slate-500">此 JSON 即為 AI 目前唯一需要讀取的對象，之前的巨量數據已移轉封存。</p>
+                    </div>
+                    <div class="p-3 bg-cyberdark rounded-xl border border-cyberborder">
+                        <pre id="snapshotTreeJson" class="text-cyberemerald overflow-x-auto text-[10px] leading-relaxed"></pre>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="text-xs font-bold text-cyberpurple mb-2">🔄 冷封存時光機歷史 (Rolling Archive)</h3>
+                        <div class="space-y-2" id="archiveTimeline"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="resizer" id="resizer1"></div>
+
+            <!-- 中欄 -->
+            <div class="flex flex-col bg-cyberdark h-full overflow-hidden" id="middlePanel" style="width: 42%;">
+                <header class="h-10 border-b border-cyberborder bg-cybercard flex items-center justify-between px-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-slate-500 text-xs">📂</span>
+                        <span class="text-xs text-slate-300 font-mono" id="editorFileName">O-Flux-Active-Output.tsx</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-cyberemerald"></span>
+                        <span class="text-[10px] text-cyberemerald font-mono">編程鎖定中</span>
+                    </div>
+                </header>
+                <div class="flex-1 p-6 font-mono text-xs overflow-y-auto custom-scrollbar leading-relaxed bg-[#0b0f19]" id="codeEditorArea"></div>
+            </div>
+
+            <div class="resizer" id="resizer2"></div>
+
+            <!-- 右欄 -->
+            <div class="flex flex-col bg-cybercard h-full overflow-hidden" id="rightPanel" style="width: 30%;">
+                <div class="flex border-b border-cyberborder bg-cyberdark/50">
+                    <button onclick="switchRightTab('preview')" id="tabBtnPreview" class="flex-1 py-3 text-center text-xs font-bold text-cyberteal border-b-2 border-cyberteal focus:outline-none">🖥️ 獨立預覽視窗 (HMR)</button>
+                    <button onclick="switchRightTab('monitor')" id="tabBtnMonitor" class="flex-1 py-3 text-center text-xs font-bold text-slate-500 border-b-2 border-transparent focus:outline-none">📊 綠色節能統計</button>
+                </div>
+                <div id="rightContentPreview" class="flex-grow flex flex-col overflow-hidden bg-slate-100 text-slate-800 p-4">
+                    <div class="flex-grow bg-white rounded-2xl shadow-inner border border-slate-200 overflow-hidden flex flex-col relative" id="previewContainer">
+                        <header class="h-8 bg-slate-900 text-slate-400 text-[10px] flex items-center justify-between px-3 font-mono">
+                            <span>https://o-flux-rendered-app.dev</span>
+                            <span class="flex space-x-1.5">
+                                <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                                <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+                                <span class="w-2 h-2 rounded-full bg-green-400"></span>
+                            </span>
+                        </header>
+                        <div id="liveRenderCanvas" class="flex-grow p-4 overflow-y-auto custom-scrollbar flex flex-col space-y-4"></div>
+                        <div class="absolute bottom-4 right-4 bg-cyberemerald text-black text-[10px] font-bold px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5">
+                            <span class="animate-pulse">⚡</span> HMR 增量載入成功 (0.05s)
+                        </div>
+                    </div>
+                </div>
+                <div id="rightContentMonitor" class="hidden flex-grow overflow-y-auto p-6 custom-scrollbar space-y-6">
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-1 flex items-center gap-2"><span>🌱</span> O-Flux 算力節能儀表板</h3>
+                        <p class="text-xs text-slate-400">這張即時圖表比較了 O-Flux 增量編譯（Active Cache）與傳統 AI 重寫代碼在多次修改下的累計電力與算力消耗對比。</p>
+                    </div>
+                    <div class="chart-container bg-cyberdark border border-cyberborder rounded-2xl p-4">
+                        <canvas id="energyLineChart"></canvas>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-cyberdark border border-cyberborder rounded-xl p-4">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">累計省電效率</span>
+                            <span class="text-2xl font-black text-cyberemerald mt-1 block" id="powerSavingLabel">98.2%</span>
+                        </div>
+                        <div class="bg-cyberdark border border-cyberborder rounded-xl p-4">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase block">節約 Token 數量</span>
+                            <span class="text-2xl font-black text-cyberteal mt-1 block" id="tokenSavingLabel">1.4M</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 部署載入遮罩 -->
+    <div id="deployOverlay" class="hidden fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center p-6">
+        <div class="max-w-md w-full text-center">
+            <span class="text-5xl animate-spin block mb-6">🚀</span>
+            <h3 class="text-xl font-bold text-white mb-2">O-Flux 極端增量打包中...</h3>
+            <p class="text-xs text-slate-400 mb-6">正在釋放歷史暫存，提取最新結構小結進行 Vercel Edge 節點自動化部署</p>
+            <div class="w-full bg-slate-800 rounded-full h-2 mb-4 overflow-hidden">
+                <div id="deployProgressBar" class="bg-cyberteal h-full w-0 transition-all duration-300"></div>
+            </div>
+            <div class="text-left font-mono text-[10px] text-slate-500 space-y-1 bg-cybercard border border-cyberborder p-4 rounded-xl max-h-40 overflow-y-auto custom-scrollbar" id="deployConsole">
+                <div>[SYSTEM] 啟動 O-Flux 交付打包機制...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 部署成功 Modal -->
+    <div id="successModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+        <div class="max-w-md w-full bg-cybercard border border-cyberemerald/40 rounded-3xl p-8 text-center shadow-2xl relative">
+            <span class="text-5xl block mb-4">🎉</span>
+            <h3 class="text-2xl font-black text-white mb-2">專案成功部署落地！</h3>
+            <p class="text-xs text-slate-400 mb-6">您的 O-Flux 項目已完成增量編譯，並成功部署至全球 Edge CDN！</p>
+            <div class="bg-cyberdark border border-cyberborder rounded-xl p-3 mb-6 flex items-center justify-between">
+                <span class="text-xs text-cyberteal font-mono truncate mr-2" id="deployedUrlLabel">https://o-flux-pro-deploy.vercel.app</span>
+                <button onclick="copyDeployedUrl()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-white rounded transition-colors">📋 複製</button>
+            </div>
+            <button onclick="closeSuccessModal()" class="w-full py-2.5 bg-cyberemerald text-black text-xs font-bold rounded-xl hover:bg-emerald-400 transition-colors">回到工作區</button>
+        </div>
+    </div>
+
+    <script>
+        let currentTemplate = '';
+        let currentTemplateName = '';
+        let activeSnapshot = {
+            version: 1,
+            lastAction: "系統初始化",
+            structure: { theme: "dark", components: [] }
+        };
+        let archivedHistory = [];
+        let chatLogs = [];
+        let energyChart = null;
+        let totalOfluxEnergy = [15];
+        let totalTraditionalEnergy = [15];
+        let iterationLabels = ['初始'];
+
+        const componentAssets = {
+            navbar: {
+                name: "頂部導覽列",
+                code: `<nav className="bg-[#111622] border-b border-[#1f293d] p-4 flex justify-between items-center text-white">\n  <h1 className="font-black text-md tracking-wider text-sky-400">O-FLUX MARKET</h1>\n  <div className="flex space-x-4 text-xs text-slate-400">\n    <span>首頁</span>\n    <span>產品</span>\n    <span className="text-emerald-400 font-bold">🛒 購物車 (0)</span>\n  </div>\n</nav>`,
+                html: `<div class="bg-slate-900 border-b border-slate-700 p-4 flex justify-between items-center text-white w-full shadow-md rounded-xl mb-4"><span class="font-black text-xs tracking-wider text-sky-400">O-FLUX MARKET</span><div class="flex space-x-3 text-[10px] text-slate-400"><span>首頁</span><span>產品</span><span class="text-emerald-400 font-bold">🛒 購物車 (0)</span></div></div>`
+            },
+            hero: {
+                name: "主視覺大圖區",
+                code: `<div className="bg-gradient-to-r from-[#111622] to-[#1f293d] border border-[#1f293d] p-8 rounded-2xl text-center text-white my-4">\n  <h2 className="text-xl font-bold mb-2">新世代視覺化開發體驗</h2>\n  <p className="text-xs text-slate-400 max-w-md mx-auto">無伺服器架構搭配 Active Cache，釋放算力，為您節省高達 98% 的電費與能耗。</p>\n</div>`,
+                html: `<div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl text-center text-white mb-4 shadow"><h2 class="text-sm font-bold mb-1">新世代視覺化開發體驗</h2><p class="text-[10px] text-slate-400 max-w-xs mx-auto">無伺服器架構搭配 Active Cache，釋放算力，為您節省高達 98% 的電費與能耗。</p></div>`
+            },
+            button: {
+                name: "動態功能按鈕",
+                code: `<div className="text-center my-3">\n  <button className="px-5 py-2.5 bg-gradient-to-r from-sky-500 to-emerald-500 text-black text-xs font-bold rounded-xl shadow-lg hover:opacity-90">實體互動按鈕</button>\n</div>`,
+                html: `<div class="text-center mb-4"><button class="px-4 py-2 bg-gradient-to-r from-sky-400 to-emerald-400 text-black text-[10px] font-bold rounded-lg shadow-md hover:scale-105 transition-transform">實體互動按鈕</button></div>`
+            },
+            database: {
+                name: "資料庫連線節點",
+                code: `// 資料庫連線初始化\nconst dbConnection = await initializeSupabase({\n  apiKey: "env.O_FLUX_SECURE_TOKEN",\n  region: "asia-east1"\n});`,
+                html: `<div class="p-3 bg-emerald-950/20 border border-emerald-500/30 rounded-xl flex items-center justify-between mb-4"><div class="flex items-center gap-2"><span class="text-emerald-400">●</span><span class="text-[10px] text-emerald-300 font-mono">Supabase 資料庫連線中</span></div><span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">ONLINE</span></div>`
+            }
+        };
+
+        const templateSettings = {
+            ecommerce: { actions: [{ label: "➕ 加入頂部導覽列", command: "加入頂部導覽列" }, { label: "➕ 插入主視覺區", command: "插入主視覺大圖區" }, { label: "➕ 加入動態按鈕", command: "加入動態按鈕" }, { label: "📊 建立資料庫連線", command: "建立資料庫連線" }] },
+            dashboard: { actions: [{ label: "📊 建立資料庫連線", command: "建立資料庫連線" }, { label: "➕ 插入主視覺區", command: "插入主視覺大圖區" }, { label: "➕ 加入動態按鈕", command: "加入動態按鈕" }, { label: "➕ 加入頂部導覽列", command: "加入頂部導覽列" }] }
+        };
+
+        let isDragging = false;
+        let activeResizer = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const resizer1 = document.getElementById('resizer1');
+            const resizer2 = document.getElementById('resizer2');
+            const leftPanel = document.getElementById('leftPanel');
+            const middlePanel = document.getElementById('middlePanel');
+            const rightPanel = document.getElementById('rightPanel');
+
+            const initResize = (e, resizer, leftEl, rightEl) => {
+                isDragging = true;
+                activeResizer = resizer;
+                resizer.classList.add('dragging');
+                const startX = e.clientX;
+                const startLeftWidth = leftEl.getBoundingClientRect().width;
+                const containerWidth = document.getElementById('panelContainer').getBoundingClientRect().width;
+
+                const doResize = (moveEvent) => {
+                    if (!isDragging) return;
+                    const deltaX = moveEvent.clientX - startX;
+                    const newLeftPercent = ((startLeftWidth + deltaX) / containerWidth) * 100;
+                    if (newLeftPercent > 15 && newLeftPercent < 80) {
+                        leftEl.style.width = `${newLeftPercent}%`;
+                        rightEl.style.width = `${100 - newLeftPercent - parseFloat(rightPanel.style.width || 30)}%`;
+                    }
+                };
+
+                const stopResize = () => {
+                    isDragging = false;
+                    resizer.classList.remove('dragging');
+                    document.removeEventListener('mousemove', doResize);
+                    document.removeEventListener('mouseup', stopResize);
+                };
+
+                document.addEventListener('mousemove', doResize);
+                document.addEventListener('mouseup', stopResize);
+            };
+
+            resizer1.addEventListener('mousedown', (e) => initResize(e, resizer1, leftPanel, middlePanel));
+            resizer2.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                resizer2.classList.add('dragging');
+                const startX = e.clientX;
+                const startMiddleWidth = middlePanel.getBoundingClientRect().width;
+                const containerWidth = document.getElementById('panelContainer').getBoundingClientRect().width;
+
+                const doResize = (moveEvent) => {
+                    if (!isDragging) return;
+                    const deltaX = moveEvent.clientX - startX;
+                    const newMiddlePercent = ((startMiddleWidth + deltaX) / containerWidth) * 100;
+                    if (newMiddlePercent > 20 && newMiddlePercent < 70) middlePanel.style.width = `${newMiddlePercent}%`;
+                };
+
+                const stopResize = () => {
+                    isDragging = false;
+                    resizer2.classList.remove('dragging');
+                    document.removeEventListener('mousemove', doResize);
+                    document.removeEventListener('mouseup', stopResize);
+                };
+
+                document.addEventListener('mousemove', doResize);
+                document.addEventListener('mouseup', stopResize);
+            });
+        });
+
+        function switchLeftTab(tab) {
+            const chatBtn = document.getElementById('tabBtnChat');
+            const snapBtn = document.getElementById('tabBtnSnapshot');
+            const chatContent = document.getElementById('leftContentChat');
+            const snapContent = document.getElementById('leftContentSnapshot');
+
+            if (tab === 'chat') {
+                chatBtn.classList.add('text-cyberteal', 'border-cyberteal');
+                chatBtn.classList.remove('text-slate-500', 'border-transparent');
+                snapBtn.classList.add('text-slate-500', 'border-transparent');
+                snapBtn.classList.remove('text-cyberteal', 'border-cyberteal');
+                chatContent.classList.remove('hidden');
+                snapContent.classList.add('hidden');
+            } else {
+                snapBtn.classList.add('text-cyberteal', 'border-cyberteal');
+                snapBtn.classList.remove('text-slate-500', 'border-transparent');
+                chatBtn.classList.add('text-slate-500', 'border-transparent');
+                chatBtn.classList.remove('text-cyberteal', 'border-cyberteal');
+                snapContent.classList.remove('hidden');
+                chatContent.classList.add('hidden');
+                renderSnapshotTree();
+            }
+        }
+
+        function switchRightTab(tab) {
+            const previewBtn = document.getElementById('tabBtnPreview');
+            const monitorBtn = document.getElementById('tabBtnMonitor');
+            const previewContent = document.getElementById('rightContentPreview');
+            const monitorContent = document.getElementById('rightContentMonitor');
+
+            if (tab === 'preview') {
+                previewBtn.classList.add('text-cyberteal', 'border-cyberteal');
+                previewBtn.classList.remove('text-slate-500', 'border-transparent');
+                monitorBtn.classList.add('text-slate-500', 'border-transparent');
+                monitorBtn.classList.remove('text-cyberteal', 'border-cyberteal');
+                previewContent.classList.remove('hidden');
+                monitorContent.classList.add('hidden');
+            } else {
+                monitorBtn.classList.add('text-cyberteal', 'border-cyberteal');
+                monitorBtn.classList.remove('text-slate-500', 'border-transparent');
+                previewBtn.classList.add('text-slate-500', 'border-transparent');
+                previewBtn.classList.remove('text-cyberteal', 'border-cyberteal');
+                monitorContent.classList.remove('hidden');
+                previewContent.classList.add('hidden');
+                setTimeout(initEnergyChart, 100);
+            }
+        }
+
+        function selectTemplate(tpl, name) {
+            currentTemplate = tpl;
+            currentTemplateName = name;
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('studioScreen').classList.remove('hidden');
+            document.getElementById('currentTemplateLabel').innerText = `模組：${name}`;
+
+            const actionContainer = document.getElementById('quickActionContainer');
+            actionContainer.innerHTML = '';
+            templateSettings[tpl].actions.forEach(act => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => runCommandSimulate(act.command);
+                btn.className = "px-2.5 py-1 bg-cyberdark hover:bg-slate-800 text-[10px] text-slate-300 rounded border border-cyberborder hover:border-cyberteal transition-all";
+                btn.innerText = act.label;
+                actionContainer.appendChild(btn);
+            });
+
+            activeSnapshot.lastAction = "啟動板模";
+            updateEditorAndCanvas();
+        }
+
+        function syncLogToBackend(action, status, details) {
+            fetch('/api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, status, taskId: `o-flux-v${activeSnapshot.version}`, details })
+            }).catch(err => console.log('Log sync passive bypass:', err));
+        }
+
+        function runCommandSimulate(command) {
+            const userTime = new Date().toLocaleTimeString();
+            appendChatMessage("user", command, userTime);
+            archivedHistory.push(JSON.parse(JSON.stringify(activeSnapshot)));
+
+            let recognizedComponent = null;
+            if (command.includes("導覽")) recognizedComponent = "navbar";
+            if (command.includes("大圖") || command.includes("主視覺")) recognizedComponent = "hero";
+            if (command.includes("按鈕")) recognizedComponent = "button";
+            if (command.includes("資料庫") || command.includes("Supabase")) recognizedComponent = "database";
+
+            setTimeout(() => {
+                const aiTime = new Date().toLocaleTimeString();
+                if (recognizedComponent) {
+                    activeSnapshot.version += 1;
+                    activeSnapshot.lastAction = `新增: ${componentAssets[recognizedComponent].name}`;
+                    if (!activeSnapshot.structure.components.includes(recognizedComponent)) {
+                        activeSnapshot.structure.components.push(recognizedComponent);
+                    }
+                    appendChatMessage("ai", `已辨識指令。此時時刻系統已為您執行增量編譯，精準將「${componentAssets[recognizedComponent].name}」注入 AST 快照。`, aiTime);
+                } else {
+                    activeSnapshot.version += 1;
+                    activeSnapshot.lastAction = `自訂修改: ${command}`;
+                    appendChatMessage("ai", `已接收自訂指令「${command}」，正在分析局部上下編程並進行差異補丁。`, aiTime);
+                }
+
+                iterationLabels.push(`V${activeSnapshot.version}`);
+                const prevOflux = totalOfluxEnergy[totalOfluxEnergy.length - 1];
+                const prevTrad = totalTraditionalEnergy[totalTraditionalEnergy.length - 1];
+                totalOfluxEnergy.push(prevOflux + Math.floor(Math.random() * 5) + 2);
+                totalTraditionalEnergy.push(prevTrad + (activeSnapshot.version * 80) + Math.floor(Math.random() * 50));
+
+                const savedPercentage = (100 - (totalOfluxEnergy[totalOfluxEnergy.length - 1] / totalTraditionalEnergy[totalTraditionalEnergy.length - 1] * 100)).toFixed(1);
+                document.getElementById('powerSavingLabel').innerText = `${savedPercentage}%`;
+                document.getElementById('tokenSavingLabel').innerText = `${((totalTraditionalEnergy[totalTraditionalEnergy.length - 1] - totalOfluxEnergy[totalOfluxEnergy.length - 1]) * 1.5).toFixed(0)}K`;
+
+                updateEditorAndCanvas();
+                renderSnapshotTree();
+                syncLogToBackend('INCREMENTAL_BUILD', 'COMPLETED', activeSnapshot.lastAction);
+
+                const chatFlow = document.getElementById('chatFlow');
+                chatFlow.scrollTop = chatFlow.scrollHeight;
+            }, 600);
+        }
+
+        function submitUserMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('userInput');
+            const cmd = input.value.trim();
+            if (!cmd) return;
+            runCommandSimulate(cmd);
+            input.value = '';
+        }
+
+        function appendChatMessage(role, text, time) {
+            const chatFlow = document.getElementById('chatFlow');
+            const bubble = document.createElement('div');
+            if (role === 'user') {
+                bubble.className = "p-3 bg-cyberteal/10 border border-cyberteal/30 rounded-xl max-w-[90%] ml-auto text-sky-200 text-xs";
+                bubble.innerHTML = `<div class="text-[9px] text-cyberteal mb-1">YOU • ${time}</div><p>${text}</p>`;
+            } else {
+                bubble.className = "p-3 bg-slate-800/40 border border-slate-700/50 rounded-xl max-w-[90%] text-slate-300 text-xs";
+                bubble.innerHTML = `<div class="text-[9px] text-slate-500 mb-1">O-FLUX AI • 增量編程</div><p>${text}</p>`;
+            }
+            chatFlow.appendChild(bubble);
+            chatLogs.push({ role, text, time });
+        }
+
+        function updateEditorAndCanvas() {
+            const codeEditorArea = document.getElementById('codeEditorArea');
+            const liveRenderCanvas = document.getElementById('liveRenderCanvas');
+
+            liveRenderCanvas.innerHTML = '';
+            if (activeSnapshot.structure.components.length === 0) {
+                liveRenderCanvas.innerHTML = `<div class="flex-grow flex flex-col items-center justify-center p-8 text-center text-slate-400"><span class="text-3xl mb-2">🎨</span><h4 class="font-bold text-xs">O-Flux 頂尖視覺化畫布</h4><p class="text-[10px] text-slate-400 mt-1">請利用左側 AI 下達指令，各元件將極速增量渲染至此。</p></div>`;
+            } else {
+                activeSnapshot.structure.components.forEach(comp => {
+                    if (componentAssets[comp]) liveRenderCanvas.innerHTML += componentAssets[comp].html;
+                });
+            }
+
+            let codeHtml = `<span class="text-slate-500">// O-Flux 增量優化引擎：版本 V${activeSnapshot.version}</span><br/>`;
+            codeHtml += `<span class="text-slate-500">// 累積上下游編程已鎖定，僅對最新異動進行局部注入</span><br/><br/>`;
+            codeHtml += `<span class="text-purple-400">import</span> React <span class="text-purple-400">from</span> <span class="text-emerald-300">'react'</span>;<br/>`;
+            codeHtml += `<span class="text-purple-400">export default function</span> <span class="text-yellow-400">App</span>() {<br/>`;
+            codeHtml += `&nbsp;&nbsp;<span class="text-purple-400">return</span> (<br/>`;
+            codeHtml += `&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="text-blue-400">div</span> className="min-h-screen bg-[#0a0d14] p-4"&gt;<br/>`;
+
+            const componentCount = activeSnapshot.structure.components.length;
+            activeSnapshot.structure.components.forEach((comp, idx) => {
+                const isNewest = (idx === componentCount - 1);
+                const asset = componentAssets[comp];
+                if (asset) {
+                    asset.code.split('\n').forEach(line => {
+                        const escapedLine = line.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        codeHtml += isNewest ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="diff-added">${escapedLine}</span><br/>` : `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>${escapedLine}</span><br/>`;
+                    });
+                }
+            });
+
+            codeHtml += `&nbsp;&nbsp;&nbsp;&nbsp;&lt;/<span class="text-blue-400">div</span>&gt;<br/>`;
+            codeHtml += `&nbsp;&nbsp;);<br/>}`;
+            codeEditorArea.innerHTML = codeHtml;
+        }
+
+        function renderSnapshotTree() {
+            document.getElementById('snapshotTreeJson').innerText = JSON.stringify(activeSnapshot, null, 2);
+            const timeline = document.getElementById('archiveTimeline');
+            timeline.innerHTML = '';
+
+            if (archivedHistory.length === 0) {
+                timeline.innerHTML = `<div class="p-3 text-center text-slate-500 text-[10px] border border-dashed border-cyberborder rounded-xl">目前尚無封存狀態</div>`;
+                return;
+            }
+
+            [...archivedHistory].reverse().forEach((snap, idx) => {
+                const originalIndex = archivedHistory.length - 1 - idx;
+                const card = document.createElement('div');
+                card.className = "p-2.5 bg-cyberdark border border-cyberborder hover:border-cyberpurple rounded-lg flex items-center justify-between cursor-pointer transition-all";
+                card.onclick = () => restoreSnapshot(originalIndex);
+                card.innerHTML = `<div><div class="text-[10px] font-bold text-white">版本 V${snap.version} <span class="text-[9px] text-cyberpurple font-normal">(${snap.lastAction})</span></div><div class="text-[8px] text-slate-500">已轉移至本機冷封存記憶區</div></div><span class="text-[9px] bg-cyberpurple/20 text-cyberpurple px-2 py-0.5 rounded">時光穿梭</span>`;
+                timeline.appendChild(card);
+            });
+        }
+
+        function restoreSnapshot(historyIndex) {
+            const restored = JSON.parse(JSON.stringify(archivedHistory[historyIndex]));
+            archivedHistory = archivedHistory.slice(0, historyIndex);
+            activeSnapshot = restored;
+            activeSnapshot.lastAction = `時光還原至 V${restored.version}`;
+
+            appendChatMessage("system", `已成功將系統時光倒流還原至版本 V${restored.version}！`, new Date().toLocaleTimeString());
+            updateEditorAndCanvas();
+            renderSnapshotTree();
+            syncLogToBackend('TIME_TRAVEL_RESTORE', 'COMPLETED', activeSnapshot.lastAction);
+        }
+
+        function triggerUndo() {
+            if (archivedHistory.length === 0) return alert("目前已位於最初始狀態，無可復原的時光歷史！");
+            restoreSnapshot(archivedHistory.length - 1);
+        }
+
+        function initEnergyChart() {
+            const ctx = document.getElementById('energyLineChart').getContext('2d');
+            if (energyChart) energyChart.destroy();
+            energyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: iterationLabels,
+                    datasets: [
+                        { label: '傳統全盤重寫 (累計能耗 W)', data: totalTraditionalEnergy, borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderWidth: 1.5, borderDash: [4, 4], tension: 0.3, fill: true },
+                        { label: 'O-Flux 增量 Active Cache (累計能耗 W)', data: totalOfluxEnergy, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', borderWidth: 3, pointBackgroundColor: '#10b981', tension: 0.1, fill: true }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 9 } } } },
+                    scales: {
+                        y: { grid: { color: '#1f293d' }, ticks: { color: '#94a3b8', font: { size: 9 } }, title: { display: true, text: '瓦特 (Watts / 運算能耗)', color: '#94a3b8', font: { size: 9 } } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+        }
+
+        function deployToVercel() {
+            const overlay = document.getElementById('deployOverlay');
+            const progress = document.getElementById('deployProgressBar');
+            const consoleArea = document.getElementById('deployConsole');
+
+            overlay.classList.remove('hidden');
+            progress.style.width = '0%';
+            consoleArea.innerHTML = '<div>[SYSTEM] 啟動 O-Flux 增量優化交付機制...</div>';
+
+            const logs = [
+                "[SYSTEM] 提取最新結構化小結 (Active Cache)... Done.",
+                "[SYSTEM] 跳過冷封存歷史不進行邊緣傳輸，節省算力...",
+                "[AST] AST 語意分支鎖定完成。",
+                "[VERCEL] 正在建立邊緣微服務 Webhook 連線...",
+                "[BUILD] 增量模組打包完成。代碼體積: 1.4KB (比傳統節省 98.7%)",
+                "[GLOBAL] 全球 Edge Routing 建構中...",
+                "[SUCCESS] 部署完成。新節點已部署全球 24 個邊緣網路區域！"
+            ];
+
+            let count = 0;
+            const interval = setInterval(() => {
+                count += 15;
+                if (count > 100) count = 100;
+                progress.style.width = `${count}%`;
+                const logIdx = Math.floor((count / 100) * (logs.length - 1));
+                consoleArea.innerHTML += `<div>${logs[logIdx]}</div>`;
+                consoleArea.scrollTop = consoleArea.scrollHeight;
+
+                if (count === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.classList.add('hidden');
+                        document.getElementById('deployedUrlLabel').innerText = `https://o-flux-deliverable-v${activeSnapshot.version}.vercel.app`;
+                        document.getElementById('successModal').classList.remove('hidden');
+                        syncLogToBackend('DEPLOY_EDGE', 'COMPLETED', `部署至 Vercel Edge: v${activeSnapshot.version}`);
+                    }, 500);
+                }
+            }, 300);
+        }
+
+        function closeSuccessModal() { document.getElementById('successModal').classList.add('hidden'); }
+        function copyDeployedUrl() {
+            const urlText = document.getElementById('deployedUrlLabel').innerText;
+            const el = document.createElement('textarea');
+            el.value = urlText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            alert("網址複製成功！");
+        }
+
+        function exportBundle() {
+            const deliverableBundle = {
+                projectTitle: "Onyx Flux (O-Flux) Deliverable",
+                deploymentTime: new Date().toISOString(),
+                selectedTemplate: currentTemplateName,
+                finalStateSnapshot: activeSnapshot,
+                rollingArchiveHistory: archivedHistory,
+                copilotConversations: chatLogs
+            };
+
+            const dataStr = JSON.stringify(deliverableBundle, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `O-Flux-${currentTemplate}-Bundle-V${activeSnapshot.version}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            syncLogToBackend('EXPORT_BUNDLE', 'COMPLETED', `匯出 Bundle 快照 V${activeSnapshot.version}`);
+        }
+    </script>
+</body>
+</html>
