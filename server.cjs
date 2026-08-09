@@ -1,6 +1,10 @@
-const express = require('express');
-const fs = require('fs');
-const path = require('path');
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 8081;
@@ -26,7 +30,6 @@ app.post('/api/logs', (req, res) => {
         const { action, status, taskId, details } = req.body;
         const logs = JSON.parse(fs.readFileSync(LOG_FILE, 'utf8'));
 
-        // 取得台灣時間 ISO / String
         const now = new Date();
         const taipeiTime = new Date(now.getTime() + (8 * 60 * 60 * 1000)).toISOString().replace('Z', '+08:00');
 
