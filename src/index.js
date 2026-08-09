@@ -3,10 +3,11 @@ import { FluxAgent } from "./flux/agent.js";
 import { CopilotSyncLayer } from "./copilot/sync.js";
 import { TaskDispatcher } from "./flux/dispatcher.js";
 import { AzureCostPlugin } from "./plugins/azureCost.js";
+import { DashboardServer } from "./server.js";
 import { SovereignOS } from "./sovereign/index.js";
 
 async function main() {
-  console.log("[ONYX AGENTS] Initializing Final Operational State...");
+  console.log("[ONYX AGENTS] Initializing Full Master Release with Web UI...");
 
   await SovereignOS.buildModule();
 
@@ -36,12 +37,12 @@ async function main() {
     azureCostStatus: costData.status,
   });
   await AuditLogger.record({
-    type: "FINAL_SYSTEM_DEPLOYMENT",
+    type: "MASTER_RELEASE_DEPLOYMENT",
     status: "SUCCESS",
-    version: "2.0.0-final",
+    version: "2.1.0-dashboard",
   });
 
-  console.log("[ONYX AGENTS] All enterprise systems, Docker configs & plugins verified!");
+  DashboardServer.start(8080);
 }
 
 main().catch((error) => {
