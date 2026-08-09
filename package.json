@@ -1,0 +1,7 @@
+{
+  "type": "module",
+  "scripts": {
+    "build:sovereign": "echo Building Sovereign OS module...",
+    "test:flux": "echo Testing Flux runtime..."
+  }
+}
