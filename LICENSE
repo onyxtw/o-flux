@@ -1,13 +1,3 @@
 ONYX Agent Dual-Licensing Model
-
-This repository operates under a Dual-Licensing Model:
-
-1. COMMUNITY EDITION (Open Source):
-   - Licensed under the MIT License (see LICENSE-COMMUNITY).
-   - Free for personal, educational, and basic commercial use.
-
-2. ENTERPRISE EDITION (Commercial / Proprietary):
-   - Licensed under the ONYX Enterprise Commercial License (see LICENSE-ENTERPRISE).
-   - Requires a commercial agreement for advanced enterprise modules (SSO, Multi-Tenancy, SLA Support).
-
-For questions regarding commercial licensing, visit: https://onyx-agent.com/pricing
+1. COMMUNITY EDITION (MIT License) - Free & Open Source
+2. ENTERPRISE EDITION (Commercial License) - Paid Enterprise Features (SSO, RBAC, SLA)

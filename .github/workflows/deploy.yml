@@ -1,9 +1,8 @@
-name: ONYX Agent CI/CD Pipeline
+name: Azure IaC Deploy
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [ main, master ]
 
 permissions:
   id-token: write
@@ -13,19 +12,26 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout Repo
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Azure Login via OIDC
+        uses: azure/login@v1
         with:
-          node-version: "20"
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Run Agent Core Validation
-        run: |
-          node src/index.js
-          test -f logs/audit.json
+      - name: Deploy Bicep Template
+        uses: azure/arm-deploy@v1
+        with:
+          scope: subscription
+          region: eastasia
+          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          template: ./infra/main.bicep
 
-      - name: Build Docker Image Test
-        run: |
-          docker build -t onyx-agent:${{ github.ref_name }} .
+      - name: Verify Deployment
+        uses: azure/cli@v1
+        with:
+          inlineScript: |
+            az resource list --resource-group rg-azure-cost-demo -o table
