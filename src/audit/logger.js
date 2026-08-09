@@ -17,6 +17,7 @@ export class AuditLogger {
     logs.push(entry);
     await fs.writeFile(this.logPath, JSON.stringify(logs, null, 2));
     console.log(`[Audit Logger] Event recorded: ${event.type ?? "SYSTEM_EVENT"}`);
+    return entry;
   }
 
   static async readEntries() {
