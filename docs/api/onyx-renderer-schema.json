@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ONYX Render Request",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "content": { "type": "string" },
+    "type": { "type": "string", "enum": ["2D", "3D", "chart", "panel", "xr"] },
+    "style": { "type": "string" },
+    "animation": { "type": "string" },
+    "dataSource": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+    "props": { "type": "object" },
+    "alert": {
+      "type": "object",
+      "properties": {
+        "level": { "type": "string", "enum": ["info", "warn", "critical"] },
+        "condition": { "type": "string" }
+      }
+    },
+    "xrMode": { "type": "string", "enum": ["none", "immersive", "ar"] },
+    "meta": { "type": "object" }
+  },
+  "required": ["id", "title", "type"]
+}
