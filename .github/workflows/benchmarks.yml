@@ -1,0 +1,37 @@
+name: Benchmarks
+
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'examples/**'
+      - 'benchmarks/**'
+
+jobs:
+  run-benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install deps
+        run: |
+          cd examples/binary-stream
+          npm install
+          cd ../../apps/web
+          npm install
+
+      - name: Run benchmarks
+        run: |
+          bash benchmarks/run_benchmarks.sh
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmarks/results
